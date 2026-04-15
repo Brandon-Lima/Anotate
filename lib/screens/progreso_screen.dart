@@ -8,6 +8,7 @@ class ProgresoScreen extends StatefulWidget {
   final Function(DateTime dia, int indice, bool completado)
   onCambiarEstadoEvento;
   final Function(DateTime dia, int indice, Evento eventoEditado) onEditarEvento;
+  final Function(DateTime dia, int indice) onEliminarEvento;
   final DateTime diaSeleccionado;
 
   const ProgresoScreen({
@@ -15,6 +16,7 @@ class ProgresoScreen extends StatefulWidget {
     required this.eventos,
     required this.onEditarEvento,
     required this.onCambiarEstadoEvento,
+    required this.onEliminarEvento,
     required this.diaSeleccionado,
   });
 
@@ -35,13 +37,9 @@ class _ProgresoScreenState extends State<ProgresoScreen> {
 
   Color _colorProgreso(double progreso) {
     if (progreso >= 1.0) return Colors.blue;
-
     if (progreso >= 0.7) return Colors.green;
-
     if (progreso >= 0.5) return Colors.amber;
-
     if (progreso >= 0.3) return Colors.orange;
-
     if (progreso >= 0.1) return Colors.red;
 
     return Colors.grey;
@@ -61,6 +59,79 @@ class _ProgresoScreenState extends State<ProgresoScreen> {
         return Colors.amberAccent;
       default:
         return Colors.grey;
+    }
+  }
+
+  Future<void> _editarEvento(Evento evento, int indice) async {
+    final eventoEditado = await Navigator.push<Evento>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => AddEventoScreen(
+          eventoInicial: evento,
+        ),
+      ),
+    );
+
+    if (eventoEditado != null) {
+      widget.onEditarEvento(
+        widget.diaSeleccionado,
+        indice,
+        eventoEditado,
+      );
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Evento actualizado correctamente'),
+          backgroundColor: Colors.green,
+        ),
+      );
+
+      setState(() {});
+    }
+  }
+
+  Future<void> _confirmarEliminar(Evento evento, int indice) async {
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Eliminar evento'),
+          content: Text(
+            '¿Estás seguro de eliminar "${evento.nombre}"?\n\n'
+            'Esta acción no se puede deshacer.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.red,
+              ),
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Eliminar'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmar == true) {
+      widget.onEliminarEvento(widget.diaSeleccionado, indice);
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${evento.nombre} eliminado'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+
+      setState(() {});
     }
   }
 
@@ -96,9 +167,7 @@ class _ProgresoScreenState extends State<ProgresoScreen> {
                       style: Theme.of(context).textTheme.headlineSmall
                           ?.copyWith(fontWeight: FontWeight.bold),
                     ),
-
                     const SizedBox(height: 10),
-
                     LinearProgressIndicator(
                       value: progreso,
                       minHeight: 8,
@@ -137,6 +206,7 @@ class _ProgresoScreenState extends State<ProgresoScreen> {
                               vertical: 6,
                             ),
                             child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Checkbox(
                                   value: evento.completado,
@@ -151,42 +221,48 @@ class _ProgresoScreenState extends State<ProgresoScreen> {
                                 ),
 
                                 Expanded(
-                                  child: GestureDetector(
-                                    onTap: () async {
-                                      final eventoEditado =
-                                          await Navigator.push<Evento>(
-                                            context,
-                                            MaterialPageRoute(
-                                              builder: (context) =>
-                                                  AddEventoScreen(
-                                                    eventoInicial: evento,
-                                                  ),
-                                            ),
-                                          );
-
-                                      if (eventoEditado != null) {
-                                        widget.onEditarEvento(
-                                          widget.diaSeleccionado,
-                                          indice,
-                                          eventoEditado,
-                                        );
-                                        setState(() {});
-                                      }
-                                    },
-                                    child: EventoCard(
-                                      titulo: evento.completado
-                                          ? '*${evento.nombre}*'
-                                          : evento.nombre,
-                                      descripcion:
-                                          '${evento.tipo}\n${evento.descripcion.split('\n').where((l) => l.trim().isNotEmpty).map((l) => '• $l').join('\n')}',
-                                      hora: 'Sin \nHora',
-                                      color: evento.completado
-                                          ? _obtenerColorPorTipo(
-                                              evento.tipo,
-                                            ).withValues(alpha: 0.3)
-                                          : _obtenerColorPorTipo(evento.tipo),
-                                    ),
+                                  child: EventoCard(
+                                    titulo: evento.completado
+                                        ? '*${evento.nombre}*'
+                                        : evento.nombre,
+                                    descripcion:
+                                        '${evento.tipo}\n${evento.descripcion.split('\n').where((l) => l.trim().isNotEmpty).map((l) => '• $l').join('\n')}',
+                                    hora: 'Sin \nHora',
+                                    color: evento.completado
+                                        ? _obtenerColorPorTipo(
+                                            evento.tipo,
+                                          ).withValues(alpha: 0.3)
+                                        : _obtenerColorPorTipo(evento.tipo),
                                   ),
+                                ),
+
+                                const SizedBox(width: 6),
+
+                                Column(
+                                  children: [
+                                    IconButton(
+                                      tooltip: 'Editar',
+                                      icon: const Icon(
+                                        Icons.edit_outlined,
+                                        color: Colors.indigo,
+                                      ),
+                                      onPressed: () => _editarEvento(
+                                        evento,
+                                        indice,
+                                      ),
+                                    ),
+                                    IconButton(
+                                      tooltip: 'Eliminar',
+                                      icon: const Icon(
+                                        Icons.delete_outline,
+                                        color: Colors.red,
+                                      ),
+                                      onPressed: () => _confirmarEliminar(
+                                        evento,
+                                        indice,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),

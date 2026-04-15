@@ -177,6 +177,7 @@ class _HomeScreenState extends State<HomeScreen> {
         eventos: _eventos,
         onCambiarEstadoEvento: _cambiarEstadoEvento,
         onEditarEvento: _editarEvento,
+        onEliminarEvento: _eliminarEvento,
         diaSeleccionado: _diaSeleccionadoGlobal,
       ),
       UsuarioScreen(onThemeChanged: widget.onThemeChanged),
