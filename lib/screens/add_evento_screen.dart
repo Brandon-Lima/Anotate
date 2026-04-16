@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:anotate/models/eventos.dart';
+import 'package:anotate/models/Events.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class AddEventoScreen extends StatefulWidget {
-  final Evento? eventoInicial;
+  final Event? eventoInicial;
 
   const AddEventoScreen({super.key, this.eventoInicial});
 
@@ -13,32 +14,14 @@ class AddEventoScreen extends StatefulWidget {
 class _AddEventoScreenState extends State<AddEventoScreen> {
   late TextEditingController _controladorNombre;
   late TextEditingController _controladorDescripcion;
-
-  final List<String> _tiposEvento = [
-    'Seleccione un tipo',
-    'Trabajo',
-    'Hogar',
-    'Escuela',
-    'Juego',
-    'Cocina',
-    'Otros',
-  ];
-
-  String _tipoSeleccionado = 'Seleccione un tipo';
+  bool _cargando = false;
 
   @override
   void initState() {
     super.initState();
-
-    _controladorNombre = TextEditingController(
-      text: widget.eventoInicial?.nombre ?? '',
-    );
-
-    _controladorDescripcion = TextEditingController(
-      text: widget.eventoInicial?.descripcion ?? '',
-    );
-
-    _tipoSeleccionado = widget.eventoInicial?.tipo ?? 'Trabajo';
+    // Cargamos datos si vienen del eventoInicial
+    _controladorNombre = TextEditingController(text: widget.eventoInicial?.tittle ?? '');
+    _controladorDescripcion = TextEditingController(text: widget.eventoInicial?.description ?? '');
   }
 
   @override
@@ -48,24 +31,55 @@ class _AddEventoScreenState extends State<AddEventoScreen> {
     super.dispose();
   }
 
-  void _guardarEvento() {
-    final nombre = _controladorNombre.text.trim();
+  Future<void> _guardarEvento() async {
+    final titulo = _controladorNombre.text.trim();
     final descripcion = _controladorDescripcion.text.trim();
 
-    if (nombre.isEmpty) {
+    if (titulo.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('El nombre del evento es obligatorio')),
       );
       return;
     }
 
-    final nuevoEvento = Evento(
-      nombre: nombre,
-      descripcion: descripcion,
-      tipo: _tipoSeleccionado,
-    );
+    setState(() => _cargando = true);
 
-    Navigator.pop(context, nuevoEvento);
+    try {
+      final supabase = Supabase.instance.client;
+      final bool esEdicion = widget.eventoInicial != null;
+
+      // Construimos el mapa de datos
+      final Map<String, dynamic> datosEvento = {
+        'tittle': titulo,
+        'description': descripcion,
+        'user_id': widget.eventoInicial?.userId ?? 1,
+        'is_complete': widget.eventoInicial?.isComplete ?? false,
+      };
+
+      if (esEdicion) {
+        // En edición, no tocamos created_at ni schedule_at a menos que tengas selectores
+        await supabase
+            .from('events')
+            .update(datosEvento)
+            .eq('id', widget.eventoInicial!.id!);
+      } else {
+        // En creación, añadimos fechas por defecto
+        datosEvento['schedule_at'] = DateTime.now().toIso8601String();
+        datosEvento['created_at'] = DateTime.now().toIso8601String();
+        
+        await supabase.from('events').insert(datosEvento);
+      }
+
+      if (mounted) Navigator.pop(context, true); 
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error al guardar: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _cargando = false);
+    }
   }
 
   @override
@@ -73,149 +87,58 @@ class _AddEventoScreenState extends State<AddEventoScreen> {
     final bool editando = widget.eventoInicial != null;
 
     return Scaffold(
-      appBar: AppBar(title: Text(editando ? "Editar Evento" : "Nuevo Evento")),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              children: [
-                TextField(
-                  controller: _controladorNombre,
-                  decoration: InputDecoration(
-                    labelText: "Nombre del evento",
-                    filled: true,
-                    fillColor: Theme.of(
-                      context,
-                    ).colorScheme.surfaceContainerHighest,
-
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(
-                        color: Theme.of(context).colorScheme.outline,
-                      ),
-                    ),
-
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(
-                        color: Theme.of(context).colorScheme.primary,
-                        width: 2,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                TextField(
-                  controller: _controladorDescripcion,
-                  maxLines: 3,
-                  decoration: InputDecoration(
-                    labelText: "Descripción",
-                    filled: true,
-                    fillColor: Theme.of(
-                      context,
-                    ).colorScheme.surfaceContainerHighest,
-
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(
-                        color: Theme.of(context).colorScheme.outline,
-                      ),
-                    ),
-
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(
-                        color: Theme.of(context).colorScheme.primary,
-                        width: 2,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                DropdownButtonFormField<String>(
-                  initialValue: _tipoSeleccionado,
-                  dropdownColor: Theme.of(
-                    context,
-                  ).colorScheme.surfaceContainerHighest,
-                  items: _tiposEvento.map((tipo) {
-                    return DropdownMenuItem(
-                      value: tipo,
-                      child: Text(
-                        tipo,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.onSurface,
-                        ),
-                      ),
-                    );
-                  }).toList(),
-                  onChanged: (valor) {
-                    if (valor != null) {
-                      setState(() {
-                        _tipoSeleccionado = valor;
-                      });
-                    }
-                  },
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
-                  decoration: InputDecoration(
-                    labelText: "Tipo de evento",
-                    filled: true,
-                    fillColor: Theme.of(
-                      context,
-                    ).colorScheme.surfaceContainerHighest,
-
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(
-                        color: Theme.of(context).colorScheme.outline,
-                      ),
-                    ),
-
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(
-                        color: Theme.of(context).colorScheme.primary,
-                        width: 2,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 30),
-
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: _guardarEvento,
-                    style: FilledButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      backgroundColor: Theme.of(context).colorScheme.primary,
-                      foregroundColor: Theme.of(context).colorScheme.onPrimary,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    child: Text(editando ? "Guardar cambios" : "Guardar"),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+      appBar: AppBar(
+        title: Text(editando ? "Editar Evento" : "Nuevo Evento"),
+        backgroundColor: editando ? Colors.blue.shade50 : null,
       ),
+      body: SafeArea(
+        child: _cargando 
+          ? const Center(child: CircularProgressIndicator())
+          : SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                children: [
+                  if (editando) ...[
+                    const Text("Estás editando un evento existente", 
+                      style: TextStyle(color: Colors.grey, fontSize: 12)),
+                    const SizedBox(height: 10),
+                  ],
+                  TextField(
+                    controller: _controladorNombre,
+                    decoration: _inputStyle("Nombre del evento"),
+                  ),
+                  const SizedBox(height: 20),
+                  TextField(
+                    controller: _controladorDescripcion,
+                    maxLines: 3,
+                    decoration: _inputStyle("Descripción"),
+                  ),
+                  const SizedBox(height: 30),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      icon: Icon(editando ? Icons.save : Icons.cloud_upload),
+                      onPressed: _cargando ? null : _guardarEvento,
+                      label: Text(editando ? "Actualizar Evento" : "Guardar en la nube"),
+                      style: FilledButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+      ),
+    );
+  }
+
+  InputDecoration _inputStyle(String label) {
+    return InputDecoration(
+      labelText: label,
+      filled: true,
+      fillColor: Theme.of(context).colorScheme.surfaceVariant,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
     );
   }
 }

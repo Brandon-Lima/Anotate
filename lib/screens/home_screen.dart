@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:anotate/models/eventos.dart';
+import 'package:anotate/models/Events.dart';
 import 'package:anotate/screens/calendario_screen.dart';
 import 'package:anotate/screens/progreso_screen.dart';
 import 'package:anotate/screens/usuario_screen.dart';
@@ -19,90 +19,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   DateTime _diaSeleccionadoGlobal = DateTime.now();
 
-  final Map<DateTime, List<Evento>> _eventos = {
-    DateTime.utc(2026, 3, 23): [
-      Evento(
-        nombre: 'Examen de Redes',
-        descripcion: 'Evaluación parcial',
-        tipo: 'Escuela',
-      ),
-      Evento(
-        nombre: 'Reunión de proyecto',
-        descripcion: 'Revisión de avances',
-        tipo: 'Trabajo',
-      ),
-      Evento(
-        nombre: 'Ir al gimnasio',
-        descripcion: 'Rutina de piernas',
-        tipo: 'Hogar',
-      ),
-    ],
+  final Map<DateTime, List<Event>> _eventos = {};
 
-    DateTime.utc(2026, 3, 24): [
-      Evento(
-        nombre: 'Entrega de práctica Flutter',
-        descripcion: 'Subir proyecto final',
-        tipo: 'Escuela',
-      ),
-      Evento(
-        nombre: 'Cocinar cena',
-        descripcion: 'Preparar pasta',
-        tipo: 'Cocina',
-      ),
-    ],
-
-    DateTime.utc(2026, 3, 25): [
-      Evento(
-        nombre: 'Presentación académica',
-        descripcion: 'Exposición en clase',
-        tipo: 'Escuela',
-      ),
-      Evento(
-        nombre: 'Jugar FIFA',
-        descripcion: 'Partida con amigos',
-        tipo: 'Juego',
-      ),
-      Evento(
-        nombre: 'Comprar víveres',
-        descripcion: 'Supermercado',
-        tipo: 'Hogar',
-      ),
-      Evento(
-        nombre: 'Revisión de código',
-        descripcion: 'Optimizar funciones',
-        tipo: 'Trabajo',
-      ),
-      Evento(
-        nombre: 'Preparar la cena',
-        descripcion: 'Comprar ingredientes y cocinar antes de las 9:00 PM',
-        tipo: 'Cocina',
-      ),
-    ],
-
-    DateTime.utc(2026, 3, 26): [
-      Evento(nombre: 'Leer libro', descripcion: 'Capítulo 5', tipo: 'Otros'),
-      Evento(
-        nombre: 'Salir a correr',
-        descripcion: '30 minutos',
-        tipo: 'Hogar',
-      ),
-    ],
-
-    DateTime.utc(2026, 3, 27): [
-      Evento(
-        nombre: 'Reunión con cliente',
-        descripcion: 'Presentar propuesta',
-        tipo: 'Trabajo',
-      ),
-      Evento(
-        nombre: 'Ver película',
-        descripcion: 'Noche de cine',
-        tipo: 'Juego',
-      ),
-    ],
-  };
-
-  void _agregarEvento(DateTime dia, Evento evento) {
+  void _agregarEvento(DateTime dia, Event evento) {
     final diaNormalizado = DateTime.utc(dia.year, dia.month, dia.day);
 
     setState(() {
@@ -113,7 +32,7 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  void _editarEvento(DateTime dia, int indice, Evento eventoEditado) {
+  void _editarEvento(DateTime dia, int indice, Event eventoEditado) {
     final diaNormalizado = DateTime.utc(dia.year, dia.month, dia.day);
     final listaEventos = _eventos[diaNormalizado];
 
@@ -152,7 +71,17 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     setState(() {
-      listaEventos[indice].completado = completado;
+      final eventoActual = listaEventos[indice];
+
+      listaEventos[indice] = Event(
+        id: eventoActual.id,
+        userId: eventoActual.userId,
+        tittle: eventoActual.tittle,
+        description: eventoActual.description,
+        isComplete: completado,
+        scheduleAt: eventoActual.scheduleAt,
+        createdAt: eventoActual.createdAt,
+      );
     });
   }
 
@@ -166,16 +95,13 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final screens = [
       CalendarioScreen(
-        eventos: _eventos,
-        onAgregarEvento: _agregarEvento,
-        onEditarEvento: _editarEvento,
-        onEliminarEvento: _eliminarEvento,
         diaSeleccionado: _diaSeleccionadoGlobal,
         onCambiarDiaSeleccionado: _cambiarDiaSeleccionado,
       ),
       ProgresoScreen(
         eventos: _eventos,
         onCambiarEstadoEvento: _cambiarEstadoEvento,
+        onAgregarEvento: _agregarEvento,
         onEditarEvento: _editarEvento,
         onEliminarEvento: _eliminarEvento,
         diaSeleccionado: _diaSeleccionadoGlobal,
@@ -186,43 +112,35 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       body: IndexedStack(index: index, children: screens),
-
       bottomNavigationBar: NavigationBar(
         selectedIndex: index,
-
         onDestinationSelected: (value) {
           setState(() {
             index = value;
           });
         },
-
         indicatorColor: Theme.of(
           context,
         ).colorScheme.primary.withValues(alpha: 0.25),
-
         indicatorShape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
         ),
-
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.calendar_month_outlined),
             selectedIcon: Icon(Icons.calendar_month),
             label: "Inicio",
           ),
-
           NavigationDestination(
             icon: Icon(Icons.check_circle_outline),
             selectedIcon: Icon(Icons.check_circle),
             label: "Progreso",
           ),
-
           NavigationDestination(
             icon: Icon(Icons.person_outline),
             selectedIcon: Icon(Icons.person),
             label: "Usuario",
           ),
-
           NavigationDestination(
             icon: Icon(Icons.settings_outlined),
             selectedIcon: Icon(Icons.settings),

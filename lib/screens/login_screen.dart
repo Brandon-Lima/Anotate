@@ -32,12 +32,18 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() {
       _cargando = true;
     });
+    final TextEditingController email = TextEditingController(
+      text: "anotate@gmail.com",
+    );
+    final TextEditingController pass = TextEditingController(
+      text: "1234",
+    );
 
     await Future.delayed(const Duration(seconds: 1));
     if (!mounted) return;
 
     // Validación quemada
-    if (correo == "anotate@gmail.com" && clave == "1234") {
+    if (correo == "" && clave == "") {
       setState(() {
         _cargando = false;
       });
@@ -109,6 +115,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   TextField(
                     controller: _controladorCorreo,
                     keyboardType: TextInputType.emailAddress,
+                    
                     textInputAction: TextInputAction.next,
                     decoration: const InputDecoration(
                       labelText: 'Correo electronico',

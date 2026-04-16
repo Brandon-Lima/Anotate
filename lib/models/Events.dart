@@ -1,44 +1,42 @@
 class Event {
-  final int id;
-  final int user_id;
-  final String tittle;
-  final String description;
-  final bool is_complete;
-  final DateTime schedule_at;
-  final DateTime created_at;
+  final int? id;
+  final int? userId;
+  final String? tittle;
+  final String? description;
+  final bool? isComplete;
+  final DateTime? scheduleAt;
+  final DateTime? createdAt;
 
   Event({
     required this.id,
-    required this.user_id,
+    required this.userId,
     required this.tittle,
     required this.description,
-    required this.is_complete,
-    required this.schedule_at,
-    required this.created_at,
+    required this.isComplete,
+    required this.scheduleAt,
+    required this.createdAt,
   });
 
   factory Event.fromJson(Map<String, dynamic> json) {
     return Event(
-      id: json['id'] as int,
-      user_id: json['user_id'] as int,
-      tittle: json['tittle'] as String,
-      description: json['description'] as String,
-      is_complete: json['is_complete'] as bool,
-      schedule_at: json['schedule_at'] as DateTime,
-      created_at: json['created_at'] as DateTime,
+      id: json['id'],
+      userId: json['user_id'],
+      tittle: json['tittle'],
+      description: json['description'],
+      isComplete: json['is_complete'],
+      scheduleAt: DateTime.parse(json['schedule_at']),
+      createdAt: DateTime.parse(json['created_at']),
     );
   }
 
-
-
-  Map<String , dynamic>toJson(){
+  Map<String, dynamic> toJson() {
     return {
-      "id":id, 
-      "user_id":user_id,
-      "tittle":tittle,
+      "id": id,
+      "user_id": userId,
+      "tittle": tittle,
       "description": description,
-      "is_complete":is_complete,
-      "schedule_at":schedule_at
+      "is_complete": isComplete,
+      "schedule_at": scheduleAt,
     };
   }
 }
