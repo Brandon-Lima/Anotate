@@ -1,6 +1,6 @@
 class SupabaseConfig {
 
-  static const String url = 'https://uzuldcbpltoppmdrrabx.supabase.co';
-  static const String anonKey = 'sb_publishable_JHGFOZZyuA3Xg4ttqoa7Pg_WZHpZhGO';
+  static const String url = 'https://hwmanquofktjhcncksfh.supabase.co';
+  static const String anonKey = 'sb_publishable_YF-3edyMDp17u7fzPHagaw_tecIfllu';
 }
 

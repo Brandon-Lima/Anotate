@@ -13,11 +13,40 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   supabase_flutter: ^2.12.2
+  google_sign_in: ^6.2.1
+  syncfusion_flutter_calendar: 28.1.38
+  permission_handler: ^11.3.1
+  image_picker: ^1.1.1    
+  image_cropper: ^7.1.0
+  flutter_local_notifications: ^20.1.0  
+  timezone: ^0.10.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.13.1
+  flutter_native_splash: ^2.4.0
 
 flutter:
   uses-material-design: true
+
+  assets:
+    - assets/google.png
+    - assets/logo.jpg #  1. Asegúrate de guardar tu imagen aquí con este nombre
+
+# ─── CONFIGURACIÓN DEL LOGO DE LA APP ───
+flutter_launcher_icons:
+  android: "launcher_icon"
+  ios: true
+  image_path: "assets/logo.jpg"
+  min_sdk_android: 21
+
+# ─── CONFIGURACIÓN DE LA PANTALLA DE CARGA (SPLASH) ───
+flutter_native_splash:
+  color: "#FFFFFF" 
+  image: "assets/bienvenidos.jpeg"
+  
+  android_12:
+    image: "assets/bienvenidos.jpeg"
+    icon_background_color: "#FFFFFF" 
